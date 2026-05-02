@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f0e0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Меню">
+<meta name="description" content="Флешкарты для изучения состава блюд">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Меню — Флешкарты</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Raleway:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --card-bg: #1a1814;
+    --card-front: #1e1c18;
+    --accent: #c9a84c;
+    --accent2: #e8c97a;
+    --text: #f0ead8;
+    --muted: #9a8f78;
+    --tag-bg: #2a261e;
+    --correct: #4caf7d;
+    --wrong: #e05c5c;
+    --border: rgba(201,168,76,0.2);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Raleway', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  header {
+    width: 100%;
+    padding: 16px 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(15,14,12,0.95);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+
+  .progress-bar-wrap {
+    flex: 1;
+    max-width: 200px;
+    margin: 0 14px;
+    height: 3px;
+    background: var(--tag-bg);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .progress-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    min-width: 48px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Save indicator */
+  .save-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--correct);
+    margin-left: 8px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    flex-shrink: 0;
+  }
+  .save-dot.visible { opacity: 1; }
+
+  /* Filter tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    padding: 14px 16px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--tag-bg);
+    color: var(--muted);
+    font-size: 0.72rem;
+    cursor: pointer;
+    font-family: 'Raleway', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #0f0e0c;
+    border-color: var(--accent);
+  }
+
+  /* Main card area */
+  .card-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 16px 24px;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  .card-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 14px;
+  }
+
+  .card-counter {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .shuffle-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-family: 'Raleway', sans-serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .shuffle-btn:active { border-color: var(--accent); color: var(--accent2); }
+
+  /* Mastery badge */
+  .mastery-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .mastery-badge {
+    font-size: 0.68rem;
+    color: var(--muted);
+    padding: 3px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mastery-badge .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .mastery-badge .dot-g { background: var(--correct); }
+  .mastery-badge .dot-r { background: var(--wrong); }
+  .mastery-badge .dot-y { background: var(--accent); }
+
+  /* Flip card */
+  .flip-card {
+    width: 100%;
+    perspective: 1200px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .flip-card-inner {
+    position: relative;
+    width: 100%;
+    min-height: 260px;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.4,0.2,0.2,1);
+  }
+
+  .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    width: 100%;
+    min-height: 260px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 16px;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+
+  .card-front { background: var(--card-front); box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
+  .card-back {
+    background: var(--card-bg);
+    transform: rotateY(180deg);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  /* Known indicator on card */
+  .card-status-ring {
+    position: absolute;
+    top: 12px; right: 12px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    opacity: 0.7;
+  }
+
+  .card-category-tag {
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(201,168,76,0.35);
+    padding: 3px 12px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    background: rgba(201,168,76,0.08);
+  }
+
+  .dish-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: var(--text);
+    line-height: 1.3;
+    margin-bottom: 12px;
+  }
+
+  .card-hint {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 12px;
+  }
+
+  .back-label {
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .ingredients-list {
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.75;
+    font-weight: 300;
+  }
+
+  .weight-badge {
+    margin-top: 14px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    padding: 3px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  /* Buttons */
+  .card-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .btn {
+    font-family: 'Raleway', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 12px 24px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex: 1;
+    max-width: 180px;
+  }
+  .btn:active { transform: scale(0.96); }
+
+  .btn-correct { background: rgba(76,175,125,0.15); color: var(--correct); border: 1px solid rgba(76,175,125,0.35); }
+  .btn-wrong { background: rgba(224,92,92,0.12); color: var(--wrong); border: 1px solid rgba(224,92,92,0.3); }
+  .btn-nav { background: var(--tag-bg); color: var(--muted); border: 1px solid var(--border); }
+  .btn-primary { background: var(--accent); color: #0f0e0c; border: 1px solid var(--accent); }
+
+  /* Score */
+  .score-row {
+    display: flex;
+    gap: 16px;
+    margin-top: 16px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .score-item { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot-correct { background: var(--correct); }
+  .dot-wrong { background: var(--wrong); }
+
+  /* Stats */
+  .stats-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 24px;
+    text-align: center;
+    width: 100%;
+    max-width: 500px;
+  }
+  .stats-screen.visible { display: flex; }
+  .stats-title { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--accent); margin-bottom: 6px; }
+  .stats-subtitle { font-size: 0.85rem; color: var(--muted); margin-bottom: 28px; }
+  .stats-big { font-family: 'Playfair Display', serif; font-size: 3.5rem; color: var(--text); line-height: 1; margin-bottom: 6px; }
+  .stats-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 28px; }
+  .ornament { color: var(--accent); font-size: 1.2rem; margin: 10px 0; opacity: 0.5; }
+
+  /* Overall stats bar */
+  .overall-stats {
+    width: 100%;
+    background: var(--tag-bg);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-top: 16px;
+    border: 1px solid var(--border);
+  }
+  .overall-title {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .overall-bars { display: flex; flex-direction: column; gap: 8px; }
+  .overall-bar-row { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; }
+  .overall-bar-label { color: var(--muted); min-width: 80px; }
+  .overall-bar-track { flex: 1; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .overall-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .overall-bar-val { color: var(--text); min-width: 30px; text-align: right; font-weight: 500; }
+
+  .reset-link {
+    font-size: 0.7rem;
+    color: var(--wrong);
+    opacity: 0.6;
+    cursor: pointer;
+    margin-top: 20px;
+    text-decoration: underline;
+    background: none;
+    border: none;
+    font-family: 'Raleway', sans-serif;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Меню</div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <span class="progress-label" id="progressLabel">0 / 0</span>
+  <div class="save-dot" id="saveDot" title="Прогресс сохранён"></div>
+</header>
+
+<div class="tabs" id="tabsRow"></div>
+
+<div class="card-area" id="cardArea">
+  <div class="card-top-row">
+    <span class="card-counter" id="cardCounter"></span>
+    <button class="shuffle-btn" onclick="shuffleDeck()">⇄ Перемешать</button>
+  </div>
+
+  <div class="mastery-row" id="masteryRow"></div>
+
+  <div class="flip-card" id="flipCard" onclick="flipCard()">
+    <div class="flip-card-inner">
+      <div class="card-face card-front">
+        <div class="card-status-ring" id="statusRing"></div>
+        <div class="card-category-tag" id="frontTag"></div>
+        <div class="dish-name" id="frontName"></div>
+        <div class="card-hint">нажмите, чтобы увидеть состав</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="back-label">Состав блюда</div>
+        <div class="ingredients-list" id="backIngredients"></div>
+        <div class="weight-badge" id="backWeight"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-actions" id="actionButtons" style="display:none;">
+    <button class="btn btn-wrong" onclick="markCard(false)">✗ Не знал</button>
+    <button class="btn btn-correct" onclick="markCard(true)">✓ Знал</button>
+  </div>
+
+  <div class="card-actions" id="navButtons">
+    <button class="btn btn-nav" onclick="prevCard()">← Назад</button>
+    <button class="btn btn-nav" onclick="nextCard()">Вперёд →</button>
+  </div>
+
+  <div class="score-row">
+    <div class="score-item"><div class="dot dot-correct"></div><span id="scoreCorrect">0 знал</span></div>
+    <div class="score-item"><div class="dot dot-wrong"></div><span id="scoreWrong">0 не знал</span></div>
+  </div>
+</div>
+
+<div class="stats-screen" id="statsScreen">
+  <div class="ornament">✦</div>
+  <div class="stats-title">Раунд завершён</div>
+  <div class="stats-subtitle">Вот твои результаты</div>
+  <div class="stats-big" id="statsPct">0%</div>
+  <div class="stats-label">правильно угаданных блюд</div>
+  <div class="score-row" style="margin-bottom:24px;">
+    <div class="score-item"><div class="dot dot-correct"></div><span id="statsCorrect">0 знал</span></div>
+    <div class="score-item"><div class="dot dot-wrong"></div><span id="statsWrong">0 не знал</span></div>
+  </div>
+
+  <div class="overall-stats" id="overallStats"></div>
+
+  <div class="card-actions" style="margin-top:20px; flex-direction: column; gap: 8px; max-width: 300px; width: 100%;">
+    <button class="btn btn-primary" onclick="restartDeck()" style="max-width:100%;">↻ Начать заново</button>
+    <button class="btn btn-nav" onclick="retryWrong()" id="retryBtn" style="max-width:100%;">Повторить незнакомые</button>
+    <button class="btn btn-nav" onclick="retryUnknown()" id="retryUnknownBtn" style="max-width:100%;">Учить неизученные</button>
+  </div>
+
+  <button class="reset-link" onclick="confirmReset()">Сбросить весь прогресс</button>
+</div>
+
+<script>
+const ALL_DISHES = [
+  { category: "Завтраки", name: "Каша овсяная с тунцом", ingredients: "Овсяные хлопья, сыр пармезан, масло сливочное, рубленая петрушка, яйцо 6 минуток, микс трав (петрушка, кинза, укроп, мята), конфи с оливковым маслом, тунец консервированный", weight: "425 г" },
+  { category: "Завтраки", name: "Каша кукурузная с цыпленком", ingredients: "Полента на курином бульоне с молоком, сливочным маслом, пармезаном. Куриное бедро (маринад: сахар тростниковый, чили, кинза, цедра лимона, масло чесночное, оливковое, соль, перец 5 видов, паприка), грибной микс, шпинат", weight: "390 г" },
+  { category: "Завтраки", name: "Скрэмбл с докторской колбасой", ingredients: "Скрэмбл из 3 яиц на сливочном масле, ржаной хлеб, соус лабне, докторская колбаса, рубленая петрушка. Салат: редис, огурцы, микс трав, оливковое масло", weight: "360 г" },
+  { category: "Завтраки", name: "Фитнес завтрак", ingredients: "Куриное филе с прованскими травами, авокадо, микс листьев (итальянский дрессинг, тыквенные семечки), свежий огурец, помидоры черри, кукуруза консервированная, киноа отварная, 2 яйца 6 минуток", weight: "380 г" },
+  { category: "Завтраки", name: "Банана брэд с взбитым кремом", ingredients: "Банана брэд (банан, мука, разрыхлитель, соль, сахар тростниковый, патока, масло сливочное, яйцо, экстракт ванили, масло растительное). Крем: сгущенка, сыр творожный, сливки. Карамелизированный банан и миндаль, соленая карамель", weight: "255 г" },
+  { category: "Завтраки", name: "Каша рисовая с ванилью", ingredients: "Рисовая каша на молоке с ванилью и сахаром, масло сливочное. Подача: банан, клубника", weight: "400 г" },
+  { category: "Завтраки", name: "Круассан с курицей", ingredients: "Круассан сливочный, горчичный соус (майонез, свит чили, горчица, чеснок, соль, сахар, черный перец), лист салата, курица темпура в азиатском соусе (пульбоги, свит чили, кунжутное масло, раст. масло), помидоры", weight: "240 г" },
+  { category: "Завтраки", name: "Круассан с лососем", ingredients: "Круассан сливочный, соус лабне (сыр креметто, йогурт домашний), айсберг, филе лосося холодного копчения, авокадо", weight: "190 г" },
+  { category: "Завтраки", name: "Оладьи с апельсиновым соусом", ingredients: "Тесто: яйцо, сливки, мука, ванилин, разрыхлитель, соль, раст. масло. Подача: сироп апельсиновый, голубика, мята", weight: "200 г" },
+  { category: "Завтраки", name: "Сырники без глютена", ingredients: "Тесто: творог, сахарная пудра, ванилин, мука рисовая, яйцо. Подача: сахарная пудра, йогурт домашний, соус черничный, клубника, голубика, мята", weight: "380 г" },
+  { category: "Завтраки", name: "Йогурт с гранолой и ягодами", ingredients: "Гранола: овсяные хлопья, кокосовая стружка, кунжут, мед, оливковое масло. Йогурт ванильный: йогурт домашний, сахарная пудра, ванилин. Клубника, голубика, персик, мята", weight: "175 г" },
+  { category: "Завтраки", name: "Глазунья с помидорами", ingredients: "Яйцо-2, помидоры, микс салат (помидоры черри, огурец, листья салата, лола росса, итальянский дрессинг), багет на гриле, соус тар-тар, хашбраун (картофель отварной, моцарелла, лук зеленый, яйцо, крахмал, соль)", weight: "380 г" },
+  { category: "Завтраки", name: "Глазунья с сосиской", ingredients: "Яйцо-2, колбаска венская (конина, говядина, курица), микс салат, багет, соус тар-тар, хашбраун", weight: "420 г" },
+  { category: "Завтраки", name: "Скрэмбл с грибами/сосиской/беконом", ingredients: "Скрэмбл (3 яйца, молоко, соль) на сливочном масле, микс салат, багет, соус тар-тар, хашбраун. Грибной микс: вешенки, шампиньоны, лук, чеснок. На выбор: грибы / сосиска (конина, говядина, курица) / бекон (свинина или говядина)", weight: "400–480 г" },
+  { category: "Завтраки", name: "Скрэмбл с лососем и авокадо", ingredients: "Скрэмбл из 2 яиц с молоком и сливочным маслом, рубленая петрушка, на прижаренном багете. Лосось х/к, авокадо, микс салат с итальянским дрессингом, соус лабне, зеленое масло", weight: "340 г" },
+  { category: "Завтраки", name: "Шакшука", ingredients: "3 яйца, соус матбуха (болгарский перец, лук, томаты, кинза, восточные специи), фета, свежая зелень, кунжут. Подача: теплая пита", weight: "450 г" },
+  { category: "Завтраки", name: "Крок с курицей", ingredients: "Хлеб тостерный, майонез, шпинат, куриное филе, грибной микс, сыр моцарелла, соус бешамель, глазунья, сыр пармезан, рубленая петрушка", weight: "250 г" },
+  { category: "Завтраки", name: "Бриошь с лососем и яйцом пашот", ingredients: "Прижаренный бриошь (мука пшеничная, соль, сахар, дрожжи, молоко, масло сливочное), соус лабне, лосось холодного копчения, шпинат на чесночном масле, 2 яйца пашот, пармезан, петрушка, посыпка из сухарей", weight: "280 г" },
+  { category: "Завтраки", name: "Бриошь с ветчиной и яйцом пашот", ingredients: "Бриошь, соус айоли (майонез, йогурт, горчица дижонская, лимон, чеснок, соль, перец), ветчина, грибной микс, моцарелла, шпинат обжаренный, яйцо пашот, пармезан, петрушка, сухари", weight: "350 г" },
+  { category: "Завтраки", name: "Каша пшенная с тыквой/яблоком", ingredients: "Пшенная каша на молоке со сливками и маслом. Тыква или яблоко в сахарном сиропе с корицей. Соленая карамель", weight: "360 г" },
+  { category: "Завтраки", name: "Каша гречневая с грибами", ingredients: "Гречневая каша, жареные вешенки и шампиньоны, яйцо пашот, мусс из пармезана (пармезан, молоко, сливки), хрустящий попкорн из гречки", weight: "330 г" },
+  { category: "Салаты", name: "Буррата с томатами", ingredients: "Буррата, томаты, руккола, свежий базилик, бальзамический соус (тёмный бальзамический уксус + оливковое масло)", weight: "300 г" },
+  { category: "Салаты", name: "Салат с хрустящим баклажаном", ingredients: "Айсберг, руккола, кинза, баклажаны (панировка в темпурных сухарях), грибы шампиньоны, помидоры конфи. Соус азиатский: пульбоги, свит чили, раст. масло, кунжутное масло", weight: "350 г" },
+  { category: "Салаты", name: "С печёной тыквой", ingredients: "Руккола, печёная тыква (маринад: апельсиновый соус, тимьян, мед). Соус апельсиновый: фреш лимона, фреш апельсина, цедра, оливковое масло, мед, соль, перец. Пармезан, тыквенные семечки", weight: "170 г" },
+  { category: "Салаты", name: "Со свежими овощами и пармезаном", ingredients: "Помидоры черри, огурцы, перец светофор, листья салата, лола росса, итальянский дрессинг, сыр пармезан", weight: "235 г" },
+  { category: "Салаты", name: "Нисуаз", ingredients: "Лола росса, листья, филе тунца, черри, картофель, яйцо пашот, красный лук маринованный, маслины. Соус медово-горчичный: горчица дижонская с семечками, мед, раст. масло, желток, соль. Лимонный дрессинг, посыпка из сухарей", weight: "400 г" },
+  { category: "Салаты", name: "Цезарь с курицей", ingredients: "Айсберг, помидоры черри, соус цезарь (яйца, раст. масло, рыбный соус, горчица, чеснок, ворчестер, соевый соус), обжаренное куриное филе, гренки с паприкой, сыр пармезан", weight: "300 г" },
+  { category: "Салаты", name: "С курицей темпура", ingredients: "Айсберг, листья салата, лола росса, руккола, черри, куриное филе (лизон, темпурные сухари, мука, соль, перец), кунжут. Соус цитрусовый: раст. масло, бальзам. уксус светлый, горчица дижонская, фреш и цедра апельсина, соль, мед", weight: "250 г" },
+  { category: "Салаты", name: "Тёплый с креветками и авокадо", ingredients: "Микс листьев, креветки, авокадо, помидоры черри. Соус азиатский: пульбоги, раст. масло, кунжутное масло", weight: "250 г" },
+  { category: "Салаты", name: "Цезарь с креветками", ingredients: "Айсберг, помидоры черри, соус цезарь (яйца, раст. масло, анчоусы, горчица, чеснок, ворчестер, соевый соус), обжаренные креветки, гренки с паприкой, сыр пармезан", weight: "290 г" },
+  { category: "Салаты", name: "Тёплый с телятиной", ingredients: "Микс листьев (лимонный дрессинг), вырезка говядины (соус терияки + свит чили + болгарский перец), помидоры черри, лук красный маринованный, кунжут", weight: "280 г" },
+  { category: "Салаты", name: "С хрустящим айсбергом и цыплёнком", ingredients: "Айсберг, помидоры, огурцы, соус цезарь ореховый (цезарь + ореховый соус: кунжутное масло, арахис, соевый, сахар, соль). Куриное бедро в имбирном соусе (соевый, имбирь, чесночное масло, мед), карамельный миндаль, кинза", weight: "360 г" },
+  { category: "Салаты", name: "Деревенский", ingredients: "Листья салата, помидоры, огурцы, редис, лук красный, лук зеленый, соус айоли", weight: "290 г" },
+  { category: "Салаты", name: "С печёной свеклой и фетой", ingredients: "Печёная свекла, микс салата, соус песто, заправка венигар, жареные грецкие орехи", weight: "250 г" },
+  { category: "Салаты", name: "Боул с киноа и жареным сыром", ingredients: "Моцарелла в панировке (фритюр), киноа, свежие огурцы, помидоры черри, руккола, авокадо. Соус ранч, лимон в кунжуте. Дрессинг кунжутный: лук красный, яблоко, раст. масло, кунжутное масло, бальзам. уксус, соевый соус, перец, сахар", weight: "300 г" },
+  { category: "Супы", name: "Суп пряный с томлёной говядиной", ingredients: "Говяжий бульон, лук, морковь, чеснок, кабачок, перец светофор, сельдерей, картофель, помидоры в соку, орегано. Говядина томлёная (лук, чеснок, морковь, сельдерей, лавровый лист, тимьян, розмарин). Подача: чили, базилик, зеленый лук", weight: "300 г" },
+  { category: "Супы", name: "Лапша с курицей", ingredients: "Бульон куриный, яичная лапша, курица, лук, морковь, укроп", weight: "400 г" },
+  { category: "Супы", name: "Сливочно-сырный с курочкой", ingredients: "Бульон куриный, куриное филе, картофель, морковь, лук порей, плавленый сыр", weight: "400 г" },
+  { category: "Супы", name: "Потофе", ingredients: "Бульон говяжий, томлёная говядина (лук, чеснок, морковь, сельдерей, лавровый лист, тимьян, розмарин), морковь, картофель, лук порей, сельдерей, специи", weight: "400 г" },
+  { category: "Супы", name: "Крем-суп из тыквы", ingredients: "Овощной бульон, тыква, картофель, лук, мед, тимьян. Подача: сметана, тыквенные семечки, петрушка", weight: "360 г" },
+  { category: "Супы", name: "Крем-суп из батата", ingredients: "Батат, морковь, картофель, чеснок, корень имбиря, масло оливковое, масло сливочное, сок апельсина, овощной бульон, мускатный орех. Подача: сыр фета, ржаные гренки, зеленое масло, петрушка", weight: "270 г" },
+  { category: "Супы", name: "Чечевичный крем-суп", ingredients: "Чечевица, морковь, лук, картофель, масло сливочное и растительное, томатная паста, мята. Подача: чесночный хлеб, петрушка", weight: "380 г" },
+  { category: "Супы", name: "Окрошка овощная/мясная", ingredients: "Картофель отварной, яйцо отварное, огурец свежий, редис, лук зеленый, укроп, майонез, кефир, хрен, горчица, минеральная вода, соль, перец. Мясная: + отварная говядина", weight: "380/430 г" },
+  { category: "Супы", name: "Крем-суп из брокколи", ingredients: "Брокколи, шпинат, масло оливковое и сливочное, чеснок, лук, картофель, сливки, соль, перец. Подача: ржаные гренки", weight: "350 г" },
+  { category: "Супы", name: "Крем-суп из шампиньонов", ingredients: "Шампиньоны, лук, сливки, молоко, трюфельная паста. Подача: рубленая петрушка, оливковое масло", weight: "350 г" },
+  { category: "Клаб сэндвичи", name: "Клаб с беконом", ingredients: "Тостерный хлеб, майонез, листья салата, помидоры, огурцы маринованные, бекон, яйцо, сыр тостерный. Подача: фри, майонез, кетчуп", weight: "570 г" },
+  { category: "Клаб сэндвичи", name: "Клаб с курицей", ingredients: "Тостерный хлеб, майонез, листья салата, куриное филе, шампиньоны, помидоры, сыр тостерный. Подача: фри, майонез, кетчуп", weight: "550 г" },
+  { category: "Клаб сэндвичи", name: "Клаб с лососем", ingredients: "Тостерный хлеб, майонез, листья салата, филе лосося, огурцы свежие, помидоры, сыр тостерный. Подача: фри, майонез, кетчуп", weight: "550 г" },
+  { category: "Панини", name: "Панини с докторской колбасой", ingredients: "Белый или ржаной чиабатта, соус лабне, листья салата, докторская колбаса обжаренная, сыр тостерный", weight: "270 г" },
+  { category: "Панини", name: "Панини с грибами и сыром", ingredients: "Сыр креметто, листья салата, шампиньоны, помидоры, тостерный сыр", weight: "300 г" },
+  { category: "Панини", name: "Панини с казы", ingredients: "Казы (конская колбаса), горчичный соус, листья салата, свежие томаты, красный лук", weight: "280 г" },
+  { category: "Панини", name: "Панини с курицей", ingredients: "Соус цезарь, листья салата, куриное филе запечённое, помидоры, перец светофор запечённый", weight: "300 г" },
+  { category: "Панини", name: "Панини с курицей барбекю", ingredients: "Соус домашний (майонез, лук красный, помидоры, горчица дижонская, бальзам. уксус светлый, соль, сахар), куриное филе + соус барбекю (барбекю, кетчуп, огурцы маринованные), листья салата, помидоры, огурцы", weight: "320 г" },
+  { category: "Панини", name: "Панини с тунцом", ingredients: "Соус медово-горчичный, руккола, филе тунца, маслины, красный лук, помидоры, яйцо", weight: "350 г" },
+  { category: "Панини", name: "Панини с яйцом и беконом", ingredients: "Соус тар-тар, листья салата, бекон, яйцо, помидоры", weight: "350 г" },
+  { category: "Панини", name: "Панини с лососем", ingredients: "Гуакомоле (авокадо, кинза, фреш лимона, чеснок, масло оливковое, раст., соль, перец), соус лабне, копчёный лосось, листья салата", weight: "250 г" },
+  { category: "Пицца", name: "Маргарита", ingredients: "Тесто (мука, вода, дрожжи, оливковое масло, соль, сахар), томатный соус (помидоры в соку, оливковое масло, базилик, орегано, чили, чеснок, соль, сахар), моцарелла, помидоры, орегано", weight: "470 г" },
+  { category: "Пицца", name: "Пепперони", ingredients: "Тесто, томатный соус, моцарелла, колбаса салями, перец халапенью, оливковое масло, орегано", weight: "460 г" },
+  { category: "Пицца", name: "Мексикано", ingredients: "Тесто, томатный соус, моцарелла, фарш болоньез, кукуруза консервированная, перец халапенью, перец светофор, оливковое масло, орегано", weight: "530 г" },
+  { category: "Пицца", name: "С ветчиной и грибами", ingredients: "Тесто, томатный соус, моцарелла, ветчина, шампиньоны, оливковое масло, орегано", weight: "520 г" },
+  { category: "Пицца", name: "Болоньезе (пицца)", ingredients: "Тесто, томатный соус, моцарелла, соус болоньезе, грибы шампиньоны, оливковое масло, орегано", weight: "550 г" },
+  { category: "Пицца", name: "Сырная", ingredients: "Тесто, соус, моцарелла, пармезан, каперсы, оливковое масло, орегано", weight: "—" },
+  { category: "Пицца", name: "Сливочная с куриным филе", ingredients: "Соус ранч (майонез, сметана, сливки, чеснок, укроп), моцарелла, запечённое куриное филе, соус лабне. Подача: рубленая петрушка", weight: "510 г" },
+  { category: "Пицца", name: "С курицей барбекю", ingredients: "Соус барбекю (барбекю, кетчуп, огурцы маринованные), томатный соус, моцарелла, запечённое куриное филе, красный лук. Подача: кинза", weight: "490 г" },
+  { category: "Пицца", name: "Лючия", ingredients: "Тесто, томатный соус, моцарелла, куриное филе, шпинат, помидоры, оливковое масло, орегано", weight: "490 г" },
+  { category: "Пицца", name: "Гавайская", ingredients: "Тесто, томатный соус, моцарелла, куриное филе, ананас, кукуруза, оливковое масло, орегано", weight: "540 г" },
+  { category: "Пицца", name: "Овощная", ingredients: "Тесто, томатный соус, моцарелла, перец светофор, шампиньоны, кабачки, помидоры, оливковое масло, орегано", weight: "530 г" },
+  { category: "Пицца", name: "Грибная", ingredients: "Тесто, соус грибной (шампиньоны, шпинат, лук, чеснок, сливки, соль), сыр, грибы вешенки, шампиньоны, помидоры черри, базилик", weight: "—" },
+  { category: "Паста", name: "Лингвини с бурратой в томатном соусе", ingredients: "Лингвини, буррата, пармезан, томатный соус, оливковое масло, сливочное масло, чеснок, чили, базилик, соль, сахар, белый перец", weight: "330 г" },
+  { category: "Паста", name: "Лингвини с бурратой и соусом песто", ingredients: "Лингвини, буррата, соус песто, сливки, чеснок, масло сливочное и оливковое, базилик, соль, сахар, белый перец", weight: "310 г" },
+  { category: "Паста", name: "Лингвини с телятиной", ingredients: "Лингвини, вырезка телятины, оливковое масло, сливочное масло, чеснок, чили, пармезан, куриный бульон, соль, перец, петрушка. Подача: пармезан, зеленое масло", weight: "300 г" },
+  { category: "Паста", name: "Фетучини с креветками в томатном соусе", ingredients: "Фетучини, креветки, томатный соус, помидоры черри, каперсы, перец халапенью, свежий базилик, пармезан", weight: "390 г" },
+  { category: "Паста", name: "Фетучини арабиата", ingredients: "Фетучини, томатный соус, помидоры черри, каперсы, перец халапенью, свежий базилик, пармезан", weight: "360 г" },
+  { category: "Паста", name: "Спагетти болоньезе", ingredients: "Спагетти, томатный соус, соус болоньезе (говяжий фарш, помидоры в соку, томатная паста, лук, чеснок, морковь, сельдерей, раст. масло, красное вино, орегано, соль, сахар, перец), пармезан", weight: "420 г" },
+  { category: "Паста", name: "Спагетти карбонара", ingredients: "Спагетти, сливочный соус, говядина холодного копчения, желток, пармезан", weight: "420 г" },
+  { category: "Паста", name: "Спагетти с курицей в азиатском соусе", ingredients: "Спагетти, спагетти из кабачков, куриное филе, лук, чеснок, чили, кинза. Соус азиатский: пульбоги, устречный соус, кунжутное масло, раст. масло", weight: "360 г" },
+  { category: "Паста", name: "Тальятелле с грибами и курицей", ingredients: "Тальятелле, лук, шампиньоны, куриное филе, раст. масло, сливки, специи, пармезан", weight: "450 г" },
+  { category: "Паста", name: "Тальятелле со шпинатом и курицей", ingredients: "Тальятелле, лук, куриное филе, раст. масло, шпинат, сливки, специи, пармезан", weight: "420 г" },
+  { category: "Паста", name: "Фетучини с лососем", ingredients: "Фетучини, раст. масло, лук, филе лосося, сливки, помидоры черри, специи, пармезан", weight: "430 г" },
+  { category: "Паста", name: "Тальятелле с креветками и томатами", ingredients: "Тальятелле, раст. масло, лук, креветки, помидоры канкасе (без кожуры и сердцевины), лук зеленый, сливки, специи, пармезан", weight: "420 г" },
+  { category: "Паста", name: "Спагетти с креветками и песто", ingredients: "Спагетти, креветки на чесночном масле, сливочный соус, пармезан, песто. Подача: кнели из крем чиза", weight: "330 г" },
+  { category: "Паста", name: "Спагетти с грибами", ingredients: "Шампиньоны жареные, лук, грибной соус, сливки, петрушка, пармезан, крем чиз, оливковое масло", weight: "350 г" },
+  { category: "Горячие блюда", name: "Хрустящая курица с огуречным салатом", ingredients: "Шницель из курицы (фритюр), одна глазунья, огурцы с соусом тар-тар и оливковым маслом, микс листьев с редисом и итальянским дрессингом", weight: "370 г" },
+  { category: "Горячие блюда", name: "Говядина с соусом сальса верде", ingredients: "Говядина толстый край (су-вид; маринад: соль, перец, чесночное масло, горчица), обжаренная со сливочным маслом, грибной микс, шпинат. Соус сальса верде (шпинат, мята, кинза, петрушка, оливковое масло, семечки тыквы, чеснок, сок лайма). Крем из цветной капусты, карамельный миндаль", weight: "270 г" },
+  { category: "Горячие блюда", name: "Цыпленок с полентой", ingredients: "Куриное бедро маринованное, обжаренное с соусом демиглас. Полента на курином бульоне с молоком, сливочным маслом, пармезаном и петрушкой", weight: "380 г" },
+  { category: "Горячие блюда", name: "Боул с креветками", ingredients: "Креветки в панировке (темпурные сухари, фритюр), кус-кус (с красным и зелёным луком, помидорами канкасе, базиликом, лимоном, оливковым маслом). Руккола с черри, кунжутный дрессинг, соус тар-тар, авокадо", weight: "290 г" },
+  { category: "Горячие блюда", name: "Курица терияки с киноа", ingredients: "Куриное филе (соль, перец, чесночное масло, кукурузный крахмал, соус терияки, свит чили), киноа с соусом пульбоги и кунжутным маслом. Декор: перец светофор, кинза, кунжут", weight: "380 г" },
+  { category: "Горячие блюда", name: "Жаркое повера", ingredients: "Вырезка говяжья, шампиньоны, картофель, лук репчатый, лук порей, сливки, йогурт домашний, специи, крышка из слоёного теста", weight: "360 г" },
+  { category: "Горячие блюда", name: "Куриное филе на гриле", ingredients: "Куриное филе с прованскими травами (гриль), овощи гриль, соус песто, медово-горчичный соус", weight: "500 г" },
+  { category: "Горячие блюда", name: "Филе лосося с соусом шарон", ingredients: "Филе лосося (чесночно-растительное масло), овощи гриль, соус шарон (лук, чеснок, сельдерей, тимьян, сливочное масло, оливковое масло, белое вино, сливки, соль, сахар, перец), лимон, петрушка, зеленое масло", weight: "400 г" },
+  { category: "Горячие блюда", name: "Пожарская котлета с птитим", ingredients: "Куриная котлета (мякоть курицы, сливки, яйца, хрустящая панировка), паста птитим в сливочном соусе, соус сальса, зелёный горошек, чимичури", weight: "340 г" },
+  { category: "Горячие блюда", name: "Медальоны из вырезки с грибами", ingredients: "Говяжьи медальоны с грибами в сливочном соусе с демигласом, картофель фри. Подача: петрушка, зеленое масло", weight: "300 г" },
+  { category: "Горячие блюда", name: "Имбирный цыплёнок с бататом", ingredients: "Цыплёнок (маринад: имбирь, мед, соль, перец, соевый соус, чесночное масло), фри из батата, крем из батата (батат запечённый, сливки, соль), соус лабне, зеленое масло, петрушка", weight: "300 г" },
+  { category: "Соусы", name: "Соус тар-тар", ingredients: "Йогурт домашний, укроп, огурцы маринованные, чеснок, сахар, соль", weight: "—" },
+  { category: "Соусы", name: "Соус лабне", ingredients: "Йогурт домашний, сыр творожный креметто", weight: "—" },
+  { category: "Соусы", name: "Соус айоли", ingredients: "Йогурт домашний, майонез, горчица дижонская с семечками, фреш лимонный, чеснок, соль, перец черный", weight: "—" },
+  { category: "Соусы", name: "Соус цезарь", ingredients: "Майонез домашний (яйцо, раст. масло), соус рыбный, чеснок, ворчестер, соевый соус, горчица 3 желания", weight: "—" },
+  { category: "Соусы", name: "Соус медово-горчичный", ingredients: "Горчица дижонская с семечками, мед, раст. масло, лизон из желтков, бальзамический уксус светлый", weight: "—" },
+  { category: "Соусы", name: "Соус болоньез", ingredients: "Раст. масло, говяжий фарш, лук, морковь, сельдерей, чеснок, орегано, помидоры в соку, томатная паста, красное вино, соль, сахар, перец", weight: "—" },
+  { category: "Соусы", name: "Соус бешамель", ingredients: "Масло сливочное, мука, молоко, сливки, соль", weight: "—" },
+  { category: "Соусы", name: "Соус песто", ingredients: "Оливковое масло, раст. масло, чеснок, базилик, шпинат, кедровые орехи, пармезан, бальзамический уксус светлый, соль, сахар", weight: "—" },
+  { category: "Соусы", name: "Матбуха", ingredients: "Перец болгарский, лук репчатый, помидоры, помидоры в соку, кинза, раст. масло, сахар, соль, хмели-сунели, кориандр, зира, сухой чеснок, перец", weight: "—" },
+  { category: "Соусы", name: "Соус барбекю (домашний)", ingredients: "Соус барбекю, кетчуп, огурцы маринованные", weight: "—" },
+  { category: "Соусы", name: "Соус цитрусовый", ingredients: "Фреш апельсиновый, бальзамический уксус светлый, горчица дижонская с семечками, сахар, раст. масло, оливковое масло, мед, соль", weight: "—" },
+  { category: "Соусы", name: "Соус апельсиновый", ingredients: "Фреш апельсиновый, фреш лимонный, цедра апельсина, соль, перец черный, оливковое масло, мед", weight: "—" },
+  { category: "Соусы", name: "Соус ранч", ingredients: "Майонез, сметана, сливки, чеснок, укроп, соль", weight: "—" },
+  { category: "Соусы", name: "Мусс пармезан", ingredients: "Сыр пармезан, сливки, молоко, оливковое масло, соль", weight: "—" },
+  { category: "Соусы", name: "Соус домашний", ingredients: "Майонез, лук красный, помидоры, горчица дижонская без семечек, бальзамический уксус светлый, соль, сахар", weight: "—" },
+];
+
+const STORAGE_KEY = 'nedelkamenu_mastery';
+const CATEGORIES = ["Все", ...new Set(ALL_DISHES.map(d => d.category))];
+
+// mastery: { [dishName]: 'known' | 'unknown' | null }
+let mastery = {};
+let currentDeck = [];
+let currentIndex = 0;
+let isFlipped = false;
+let scoreCorrect = 0;
+let scoreWrong = 0;
+let wrongCards = [];
+let currentCategory = "Все";
+
+// --- LocalStorage ---
+function loadMastery() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    mastery = saved ? JSON.parse(saved) : {};
+  } catch(e) { mastery = {}; }
+}
+
+function saveMastery() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(mastery));
+    flashSaveDot();
+  } catch(e) {}
+}
+
+function flashSaveDot() {
+  const dot = document.getElementById('saveDot');
+  dot.classList.add('visible');
+  setTimeout(() => dot.classList.remove('visible'), 1500);
+}
+
+function init() {
+  loadMastery();
+  const tabsRow = document.getElementById('tabsRow');
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (cat === 'Все' ? ' active' : '');
+    btn.textContent = cat;
+    btn.onclick = () => setCategory(cat);
+    tabsRow.appendChild(btn);
+  });
+  buildDeck();
+  showCard();
+  updateUI();
+}
+
+function buildDeck() {
+  if (currentCategory === "Все") currentDeck = [...ALL_DISHES];
+  else currentDeck = ALL_DISHES.filter(d => d.category === currentCategory);
+  shuffleArray(currentDeck);
+  currentIndex = 0;
+  scoreCorrect = 0;
+  scoreWrong = 0;
+  wrongCards = [];
+}
+
+function setCategory(cat) {
+  currentCategory = cat;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => { if (t.textContent === cat) t.classList.add('active'); });
+  buildDeck();
+  document.getElementById('statsScreen').classList.remove('visible');
+  document.getElementById('cardArea').style.display = 'flex';
+  showCard();
+  updateUI();
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function shuffleDeck() {
+  shuffleArray(currentDeck);
+  currentIndex = 0;
+  scoreCorrect = 0;
+  scoreWrong = 0;
+  wrongCards = [];
+  document.getElementById('statsScreen').classList.remove('visible');
+  document.getElementById('cardArea').style.display = 'flex';
+  showCard();
+  updateUI();
+}
+
+function getMasteryStatus(name) {
+  return mastery[name] || null;
+}
+
+function showCard() {
+  if (currentIndex >= currentDeck.length) { showStats(); return; }
+  const dish = currentDeck[currentIndex];
+  document.getElementById('frontTag').textContent = dish.category;
+  document.getElementById('frontName').textContent = dish.name;
+  document.getElementById('backIngredients').textContent = dish.ingredients;
+  const wb = document.getElementById('backWeight');
+  if (dish.weight && dish.weight !== '—') { wb.textContent = '⚖ ' + dish.weight; wb.style.display = 'inline-block'; }
+  else wb.style.display = 'none';
+  document.getElementById('cardCounter').textContent = `${currentIndex + 1} / ${currentDeck.length}`;
+
+  // Status ring
+  const ring = document.getElementById('statusRing');
+  const status = getMasteryStatus(dish.name);
+  if (status === 'known') { ring.style.background = 'var(--correct)'; ring.style.display = 'block'; }
+  else if (status === 'unknown') { ring.style.background = 'var(--wrong)'; ring.style.display = 'block'; }
+  else ring.style.display = 'none';
+
+  updateMasteryRow();
+  unflip();
+  updateUI();
+}
+
+function updateMasteryRow() {
+  const deck = currentCategory === 'Все' ? ALL_DISHES : ALL_DISHES.filter(d => d.category === currentCategory);
+  const total = deck.length;
+  const known = deck.filter(d => mastery[d.name] === 'known').length;
+  const unknown = deck.filter(d => mastery[d.name] === 'unknown').length;
+  const untouched = total - known - unknown;
+  const row = document.getElementById('masteryRow');
+  row.innerHTML = `
+    <div class="mastery-badge"><div class="dot dot-g"></div>${known} знаю</div>
+    <div class="mastery-badge"><div class="dot dot-r"></div>${unknown} учу</div>
+    <div class="mastery-badge"><div class="dot dot-y"></div>${untouched} не тронуто</div>
+  `;
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  const card = document.getElementById('flipCard');
+  if (isFlipped) {
+    card.classList.add('flipped');
+    document.getElementById('actionButtons').style.display = 'flex';
+    document.getElementById('navButtons').style.display = 'none';
+  } else {
+    card.classList.remove('flipped');
+    document.getElementById('actionButtons').style.display = 'none';
+    document.getElementById('navButtons').style.display = 'flex';
+  }
+}
+
+function unflip() {
+  isFlipped = false;
+  document.getElementById('flipCard').classList.remove('flipped');
+  document.getElementById('actionButtons').style.display = 'none';
+  document.getElementById('navButtons').style.display = 'flex';
+}
+
+function markCard(correct) {
+  const dish = currentDeck[currentIndex];
+  mastery[dish.name] = correct ? 'known' : 'unknown';
+  saveMastery();
+  if (correct) scoreCorrect++;
+  else { scoreWrong++; wrongCards.push(dish); }
+  currentIndex++;
+  updateScoreDisplay();
+  showCard();
+}
+
+function nextCard() { currentIndex = Math.min(currentIndex + 1, currentDeck.length); showCard(); }
+function prevCard() { currentIndex = Math.max(currentIndex - 1, 0); showCard(); }
+
+function updateUI() {
+  const pct = currentDeck.length > 0 ? Math.round((currentIndex / currentDeck.length) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${currentIndex} / ${currentDeck.length}`;
+  updateScoreDisplay();
+}
+
+function updateScoreDisplay() {
+  document.getElementById('scoreCorrect').textContent = `${scoreCorrect} знал`;
+  document.getElementById('scoreWrong').textContent = `${scoreWrong} не знал`;
+}
+
+function showStats() {
+  document.getElementById('cardArea').style.display = 'none';
+  const ss = document.getElementById('statsScreen');
+  ss.classList.add('visible');
+  const total = scoreCorrect + scoreWrong;
+  const pct = total > 0 ? Math.round((scoreCorrect / total) * 100) : 0;
+  document.getElementById('statsPct').textContent = pct + '%';
+  document.getElementById('statsCorrect').textContent = `${scoreCorrect} знал`;
+  document.getElementById('statsWrong').textContent = `${scoreWrong} не знал`;
+  document.getElementById('retryBtn').style.display = wrongCards.length > 0 ? 'block' : 'none';
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('progressLabel').textContent = `${currentDeck.length} / ${currentDeck.length}`;
+
+  // Overall mastery stats
+  const allTotal = ALL_DISHES.length;
+  const allKnown = Object.values(mastery).filter(v => v === 'known').length;
+  const allUnknown = Object.values(mastery).filter(v => v === 'unknown').length;
+  const allUntouched = allTotal - allKnown - allUnknown;
+  document.getElementById('overallStats').innerHTML = `
+    <div class="overall-title">Общий прогресс (${allTotal} блюд)</div>
+    <div class="overall-bars">
+      <div class="overall-bar-row">
+        <span class="overall-bar-label">✓ Знаю</span>
+        <div class="overall-bar-track"><div class="overall-bar-fill" style="width:${allTotal?allKnown/allTotal*100:0}%;background:var(--correct)"></div></div>
+        <span class="overall-bar-val">${allKnown}</span>
+      </div>
+      <div class="overall-bar-row">
+        <span class="overall-bar-label">✗ Учу</span>
+        <div class="overall-bar-track"><div class="overall-bar-fill" style="width:${allTotal?allUnknown/allTotal*100:0}%;background:var(--wrong)"></div></div>
+        <span class="overall-bar-val">${allUnknown}</span>
+      </div>
+      <div class="overall-bar-row">
+        <span class="overall-bar-label">◦ Не тронуто</span>
+        <div class="overall-bar-track"><div class="overall-bar-fill" style="width:${allTotal?allUntouched/allTotal*100:0}%;background:var(--accent)"></div></div>
+        <span class="overall-bar-val">${allUntouched}</span>
+      </div>
+    </div>
+  `;
+
+  // Show/hide retry unknown
+  const unknownDishes = ALL_DISHES.filter(d => mastery[d.name] === 'unknown');
+  document.getElementById('retryUnknownBtn').style.display = unknownDishes.length > 0 ? 'block' : 'none';
+}
+
+function restartDeck() {
+  buildDeck();
+  document.getElementById('statsScreen').classList.remove('visible');
+  document.getElementById('cardArea').style.display = 'flex';
+  showCard();
+  updateUI();
+}
+
+function retryWrong() {
+  currentDeck = [...wrongCards];
+  shuffleArray(currentDeck);
+  currentIndex = 0; scoreCorrect = 0; scoreWrong = 0; wrongCards = [];
+  document.getElementById('statsScreen').classList.remove('visible');
+  document.getElementById('cardArea').style.display = 'flex';
+  showCard(); updateUI();
+}
+
+function retryUnknown() {
+  currentDeck = ALL_DISHES.filter(d => mastery[d.name] === 'unknown');
+  shuffleArray(currentDeck);
+  currentIndex = 0; scoreCorrect = 0; scoreWrong = 0; wrongCards = [];
+  document.getElementById('statsScreen').classList.remove('visible');
+  document.getElementById('cardArea').style.display = 'flex';
+  showCard(); updateUI();
+}
+
+function confirmReset() {
+  if (confirm('Сбросить весь прогресс? Это нельзя отменить.')) {
+    mastery = {};
+    saveMastery();
+    restartDeck();
+    document.getElementById('statsScreen').classList.remove('visible');
+    document.getElementById('cardArea').style.display = 'flex';
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+  if (e.key === 'ArrowRight') nextCard();
+  if (e.key === 'ArrowLeft') prevCard();
+  if (e.key === 'y') markCard(true);
+  if (e.key === 'n') markCard(false);
+});
+
+init();
+</script>
+</body>
+</html>
