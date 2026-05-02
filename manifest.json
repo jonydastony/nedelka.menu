@@ -1,0 +1,22 @@
+{
+  "short_name": "Меню",
+  "name": "Меню — Флешкарты",
+  "description": "Изучение состава блюд",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "index.html",
+  "display": "standalone",
+  "scope": "/",
+  "theme_color": "#0f0e0c",
+  "background_color": "#0f0e0c"
+}
